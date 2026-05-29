@@ -121,17 +121,95 @@
             border: 1px solid var(--border);
         }
         
-        .admin-password-display {
-            background: rgba(59, 130, 246, 0.1);
-            border: 1px dashed var(--accent-blue);
-            border-radius: 12px;
-            padding: 12px;
+        .password-input-wrapper {
+            position: relative;
+        }
+        
+        .password-input-wrapper .form-input {
+            padding-right: 80px;
+        }
+        
+        .forgot-pwd-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--accent-blue);
+            font-size: 0.75rem;
+            cursor: pointer;
+            padding: 4px 8px;
+        }
+        
+        .forgot-pwd-btn:hover {
+            text-decoration: underline;
+        }
+        
+        /* 找回密码弹窗 */
+        .forgot-pwd-modal {
+            max-width: 360px;
+        }
+        
+        .forgot-pwd-hint {
+            text-align: center;
+            color: var(--text-secondary);
             margin-bottom: 20px;
+        }
+        
+        .forgot-pwd-step {
+            padding: 10px 0;
+        }
+        
+        .forgot-pwd-step .btn-primary {
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .verify-success, .reset-success {
+            text-align: center;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .verify-icon, .reset-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+        
+        .verify-phone {
+            color: var(--accent-blue);
+            font-weight: 600;
+        }
+        
+        .new-pwd-hint {
+            background: rgba(16, 185, 129, 0.1);
+            padding: 10px 20px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        
+        .new-pwd-hint strong {
+            color: var(--accent-green);
+            font-size: 1.2rem;
+        }
+        
+        .new-pwd-tip {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+        
+        .forgot-pwd-tip {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border);
             text-align: center;
         }
         
-        .admin-password-display .label { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 4px; }
-        .admin-password-display .pwd { font-size: 1.2rem; font-weight: 700; color: var(--accent-blue); letter-spacing: 2px; }
+        .forgot-pwd-tip p {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
         
         .form-group { margin-bottom: 20px; }
         
@@ -1853,6 +1931,58 @@
             border: 1px solid var(--border);
             border-radius: 14px;
         }
+        
+        /* 账号安全设置 */
+        .security-settings {
+            padding: 10px 0;
+        }
+        
+        .security-item {
+            margin-bottom: 16px;
+        }
+        
+        .security-label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        .security-input-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .security-input {
+            flex: 1;
+            height: 36px;
+            padding: 0 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            font-size: 0.85rem;
+        }
+        
+        .btn-security {
+            padding: 8px 16px;
+            background: var(--accent-blue);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        
+        .security-hint {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+        
         .data-manage-title {
             font-size: 1rem;
             color: var(--text-primary);
@@ -2822,11 +2952,6 @@
         </div>
         
         <div class="login-form">
-            <div class="admin-password-display" v-if="loginRole === 'admin'">
-                <div class="label">管理员密码</div>
-                <div class="pwd">admin888</div>
-            </div>
-            
             <div class="form-group">
                 <label class="form-label">职级</label>
                 <div class="role-selector">
@@ -2846,10 +2971,64 @@
             
             <div class="form-group" v-if="loginRole === 'admin'">
                 <label class="form-label">密码</label>
-                <input type="password" class="form-input" v-model="loginPwd" placeholder="请输入管理员密码" @keyup.enter="doLogin">
+                <div class="password-input-wrapper">
+                    <input type="password" class="form-input" v-model="loginPwd" placeholder="请输入管理员密码" @keyup.enter="doLogin">
+                    <button class="forgot-pwd-btn" @click="showForgotPwdModal = true">忘记密码?</button>
+                </div>
             </div>
             
             <button class="btn-primary" @click="doLogin">进入系统</button>
+        </div>
+    </div>
+    
+    <!-- 找回密码弹窗 -->
+    <div class="modal-overlay" v-if="showForgotPwdModal" @click.self="showForgotPwdModal = false">
+        <div class="modal-content forgot-pwd-modal">
+            <div class="modal-header">
+                <h3>🔐 找回密码</h3>
+                <button class="modal-close" @click="showForgotPwdModal = false">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="forgot-pwd-step" v-if="forgotPwdStep === 1">
+                    <p class="forgot-pwd-hint">请输入绑定的手机号验证身份</p>
+                    <div class="form-group">
+                        <label class="form-label">手机号</label>
+                        <input type="tel" class="form-input" v-model="forgotPwdPhone" placeholder="请输入手机号" maxlength="11">
+                    </div>
+                    <button class="btn-primary" @click="verifyPhone" :disabled="!forgotPwdPhone || forgotPwdPhone.length !== 11">验证手机号</button>
+                </div>
+                
+                <div class="forgot-pwd-step" v-if="forgotPwdStep === 2">
+                    <div class="verify-success">
+                        <div class="verify-icon">✅</div>
+                        <p>手机号验证成功</p>
+                        <p class="verify-phone">{{ forgotPwdPhone }}</p>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">设置新密码</label>
+                        <input type="password" class="form-input" v-model="newAdminPwd" placeholder="请输入新密码">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">确认新密码</label>
+                        <input type="password" class="form-input" v-model="confirmNewPwd" placeholder="请再次输入新密码">
+                    </div>
+                    <button class="btn-primary" @click="resetPassword" :disabled="!newAdminPwd || newAdminPwd !== confirmNewPwd">确认修改</button>
+                </div>
+                
+                <div class="forgot-pwd-step" v-if="forgotPwdStep === 3">
+                    <div class="reset-success">
+                        <div class="reset-icon">🎉</div>
+                        <p>密码修改成功！</p>
+                        <p class="new-pwd-hint">新密码：<strong>{{ newAdminPwd }}</strong></p>
+                        <p class="new-pwd-tip">请牢记新密码，点击下方按钮返回登录</p>
+                    </div>
+                    <button class="btn-primary" @click="closeForgotPwd">返回登录</button>
+                </div>
+                
+                <div class="forgot-pwd-tip">
+                    <p>💡 提示：首次使用请联系系统管理员获取初始密码</p>
+                </div>
+            </div>
         </div>
     </div>
     
@@ -3349,6 +3528,29 @@
             <!-- 数据管理 -->
             <div class="settings-panel" v-show="settingsTab === 'data'">
                 <div class="data-manage-section">
+                    <!-- 账号安全设置 -->
+                    <div class="data-manage-group">
+                        <p class="data-manage-desc">🔐 账号安全设置</p>
+                        <div class="security-settings">
+                            <div class="security-item">
+                                <label class="security-label">绑定手机号</label>
+                                <div class="security-input-row">
+                                    <input type="tel" v-model="adminPhone" placeholder="请输入手机号" maxlength="11" class="security-input">
+                                    <button class="btn-security" @click="saveAdminPhone">保存</button>
+                                </div>
+                                <p class="security-hint">用于找回管理员密码</p>
+                            </div>
+                            <div class="security-item">
+                                <label class="security-label">修改密码</label>
+                                <div class="security-input-row">
+                                    <input type="password" v-model="changePwdOld" placeholder="当前密码" class="security-input">
+                                    <input type="password" v-model="changePwdNew" placeholder="新密码" class="security-input">
+                                    <button class="btn-security" @click="changeAdminPwd">修改</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
                     <!-- 云存储配置 -->
                     <div class="data-manage-group">
                         <p class="data-manage-desc">☁️ 腾讯云开发 CloudBase（永久免费1GB，国内极速）</p>
@@ -3590,7 +3792,7 @@
 <script>
 (function() {
     const STORAGE_KEY = 'smart_check_v5';
-    const ADMIN_PWD = 'admin888';
+    const ADMIN_PWD = 'admin';
     const DB_NAME = 'SmartCheckDB';
     const DB_VERSION = 1;
     const DB_STORE = 'system_data';
@@ -3783,6 +3985,20 @@
             loginRole: 'operator',
             loginUser: '',
             loginPwd: '',
+            
+            // 找回密码相关
+            showForgotPwdModal: false,
+            forgotPwdStep: 1,
+            forgotPwdPhone: '',
+            newAdminPwd: '',
+            confirmNewPwd: '',
+            adminPhone: '13800138000', // 默认绑定手机号（可修改）
+            customAdminPwd: null, // 自定义密码（如果用户修改过）
+            
+            // 修改密码相关
+            changePwdOld: '',
+            changePwdNew: '',
+            
             currentUser: {},
             currentDate: today(),
             users: [],
@@ -4076,6 +4292,8 @@
             this.loadSystemDataAsync(); // 异步覆盖为IndexedDB数据（如果有）
             // 加载云存储配置
             this.loadCloudConfig();
+            // 加载自定义密码和绑定手机号
+            this.loadCustomPwd();
             
             // 如果没有用户数据，强制初始化默认数据
             if (!this.users || this.users.length === 0) {
@@ -4443,6 +4661,9 @@
                             const auth = this.cloudApp.auth();
                             await auth.signInAnonymously();
                             this.cloudConfigured = true;
+                            
+                            // 自动从云端获取数据
+                            await this.syncFromCloud();
                         }
                     }
                 } catch(e) {}
@@ -4683,7 +4904,15 @@
             
             doLogin() {
                 if (!this.loginUser) { this.showToast('请选择姓名'); return; }
-                if (this.loginRole === 'admin' && this.loginPwd !== ADMIN_PWD) { this.showToast('密码错误'); return; }
+                
+                // 管理员密码验证：支持默认密码或自定义密码
+                if (this.loginRole === 'admin') {
+                    const validPwd = this.customAdminPwd || ADMIN_PWD;
+                    if (this.loginPwd !== validPwd) { 
+                        this.showToast('密码错误'); 
+                        return; 
+                    }
+                }
                 
                 const user = this.users.find(u => u.name === this.loginUser && u.role === this.loginRole);
                 if (!user) { this.showToast('用户不存在'); return; }
@@ -4723,6 +4952,103 @@
                 this.selectedSupervisor = '';
                 this.loginUser = '';
                 this.loginRole = 'operator';
+                this.loginPwd = '';
+            },
+            
+            // ========== 找回密码功能 ==========
+            
+            // 验证手机号
+            verifyPhone() {
+                if (!this.forgotPwdPhone || this.forgotPwdPhone.length !== 11) {
+                    this.showToast('请输入正确的手机号');
+                    return;
+                }
+                
+                // 检查手机号是否匹配绑定的手机号
+                if (this.forgotPwdPhone === this.adminPhone) {
+                    this.forgotPwdStep = 2;
+                    this.showToast('✅ 手机号验证成功');
+                } else {
+                    this.showToast('手机号未绑定或不正确');
+                }
+            },
+            
+            // 重置密码
+            resetPassword() {
+                if (!this.newAdminPwd) {
+                    this.showToast('请输入新密码');
+                    return;
+                }
+                if (this.newAdminPwd !== this.confirmNewPwd) {
+                    this.showToast('两次密码不一致');
+                    return;
+                }
+                
+                // 保存新密码
+                this.customAdminPwd = this.newAdminPwd;
+                localStorage.setItem('smart_check_admin_pwd', this.newAdminPwd);
+                
+                this.forgotPwdStep = 3;
+                this.showToast('✅ 密码修改成功');
+            },
+            
+            // 关闭找回密码弹窗
+            closeForgotPwd() {
+                this.showForgotPwdModal = false;
+                this.forgotPwdStep = 1;
+                this.forgotPwdPhone = '';
+                this.newAdminPwd = '';
+                this.confirmNewPwd = '';
+            },
+            
+            // 加载自定义密码
+            loadCustomPwd() {
+                const savedPwd = localStorage.getItem('smart_check_admin_pwd');
+                if (savedPwd) {
+                    this.customAdminPwd = savedPwd;
+                }
+                
+                // 加载绑定的手机号
+                const savedPhone = localStorage.getItem('smart_check_admin_phone');
+                if (savedPhone) {
+                    this.adminPhone = savedPhone;
+                }
+            },
+            
+            // 保存绑定手机号
+            saveAdminPhone() {
+                if (!this.adminPhone || this.adminPhone.length !== 11) {
+                    this.showToast('请输入正确的手机号');
+                    return;
+                }
+                localStorage.setItem('smart_check_admin_phone', this.adminPhone);
+                this.showToast('✅ 手机号绑定成功');
+            },
+            
+            // 修改密码
+            changeAdminPwd() {
+                const validPwd = this.customAdminPwd || ADMIN_PWD;
+                
+                if (!this.changePwdOld) {
+                    this.showToast('请输入当前密码');
+                    return;
+                }
+                if (this.changePwdOld !== validPwd) {
+                    this.showToast('当前密码错误');
+                    return;
+                }
+                if (!this.changePwdNew) {
+                    this.showToast('请输入新密码');
+                    return;
+                }
+                
+                // 保存新密码
+                this.customAdminPwd = this.changePwdNew;
+                localStorage.setItem('smart_check_admin_pwd', this.changePwdNew);
+                
+                this.changePwdOld = '';
+                this.changePwdNew = '';
+                this.showToast('✅ 密码修改成功');
             },
             
             // 加载本地数据
@@ -5290,9 +5616,21 @@
             },
 
             // 保存设置
-            saveSettings() {
+            async saveSettings() {
                 this.saveSystemData();
-                this.showToast('✅ 所有设置已保存');
+                
+                // 如果已配置云存储，自动同步到云端
+                if (this.cloudConfigured && this.cloudApp) {
+                    try {
+                        await this.syncToCloud();
+                        this.showToast('✅ 设置已保存并同步到云端');
+                    } catch(e) {
+                        this.showToast('✅ 设置已保存（云端同步失败）');
+                    }
+                } else {
+                    this.showToast('✅ 所有设置已保存');
+                }
+                
                 // 添加保存成功动画效果
                 setTimeout(() => {
                     this.showSettings = false;
