@@ -1,0 +1,13 @@
+{
+  "name": "智能点检系统",
+  "short_name": "智能点检",
+  "description": "工厂设备点检管理应用",
+  "start_url": "index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0f1c",
+  "theme_color": "#0f172a",
+  "icons": [],
+  "categories": ["business", "utilities"],
+  "lang": "zh-CN"
+}
