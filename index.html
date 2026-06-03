@@ -4687,12 +4687,32 @@
                     const data = {
                         users: this.users,
                         departments: this.departments,
+                        projects: this.projects,
                         submissions: this.submissions,
+                        adminPhone: this.adminPhone,
+                        customAdminPwd: this.customAdminPwd,
                         syncTime: new Date().toISOString()
                     };
                     
                     // 先查询是否已有数据
-                    const { data: existing } = await db.collection('smart_check').where({ key: 'main_data' }).get();
+                    let existing;
+                    try {
+                        const result = await db.collection('smart_check').where({ key: 'main_data' }).get();
+                        existing = result.data;
+                    } catch(e) {
+                        // 集合不存在，需要创建
+                        if (e.message && e.message.includes('not exist')) {
+                            try {
+                                await db.createCollection('smart_check');
+                            } catch(e2) {
+                                // 如果自动创建失败，提示用户手动创建
+                                this.showToast('⚠️ 请在腾讯云控制台创建数据库集合 smart_check');
+                                return;
+                            }
+                        } else {
+                            throw e;
+                        }
+                    }
                     
                     if (existing && existing.length > 0) {
                         await db.collection('smart_check').doc(existing[0]._id).update({ data });
@@ -4701,7 +4721,8 @@
                     }
                     this.showToast('✅ 上传成功');
                 } catch(e) {
-                    this.showToast('上传失败：' + e.message);
+                    console.error('syncToCloud error:', e);
+                    this.showToast('上传失败：' + (e.message || '未知错误'));
                 }
             },
             
@@ -4714,18 +4735,28 @@
                     const { data } = await db.collection('smart_check').where({ key: 'main_data' }).get();
                     
                     if (!data || data.length === 0) {
-                        this.showToast('云端暂无数据');
+                        this.showToast('云端暂无数据，请先在主设备上传');
                         return;
                     }
                     
                     const saved = data[0].data;
-                    if (saved.users) this.users = saved.users;
+                    if (saved.users && saved.users.length > 0) this.users = saved.users;
                     if (saved.departments) this.departments = saved.departments;
+                    if (saved.projects) this.projects = saved.projects;
                     if (saved.submissions) this.submissions = saved.submissions;
+                    if (saved.adminPhone) {
+                        this.adminPhone = saved.adminPhone;
+                        localStorage.setItem('smart_check_admin_phone', saved.adminPhone);
+                    }
+                    if (saved.customAdminPwd) {
+                        this.customAdminPwd = saved.customAdminPwd;
+                        localStorage.setItem('smart_check_admin_pwd', saved.customAdminPwd);
+                    }
                     this.saveSystemData();
-                    this.showToast('✅ 下载成功');
+                    this.showToast('✅ 下载成功，数据已同步');
                 } catch(e) {
-                    this.showToast('下载失败：' + e.message);
+                    console.error('syncFromCloud error:', e);
+                    this.showToast('下载失败：' + (e.message || '未知错误'));
                 }
             },
             
@@ -4893,6 +4924,49 @@
                 // 优先写入IndexedDB（大容量），同时写localStorage作为备份
                 saveDataAsync(dataToSave);
                 saveData(dataToSave);
+                
+                // 自动同步到云端（延迟3秒，避免频繁上传）
+                if (this.cloudConfigured && this.cloudApp) {
+                    if (this._syncTimer) clearTimeout(this._syncTimer);
+                    this._syncTimer = setTimeout(() => {
+                        this.syncToCloudQuiet();
+                    }, 3000);
+                }
+            },
+            
+            // 静默同步到云端（不显示toast）
+            async syncToCloudQuiet() {
+                if (!this.cloudConfigured || !this.cloudApp) return;
+                try {
+                    const db = this.cloudApp.database();
+                    const data = {
+                        users: this.users,
+                        departments: this.departments,
+                        projects: this.projects,
+                        submissions: this.submissions,
+                        adminPhone: this.adminPhone,
+                        customAdminPwd: this.customAdminPwd,
+                        syncTime: new Date().toISOString()
+                    };
+                    
+                    let existing;
+                    try {
+                        const result = await db.collection('smart_check').where({ key: 'main_data' }).get();
+                        existing = result.data;
+                    } catch(e) {
+                        // 集合不存在，忽略错误
+                        return;
+                    }
+                    
+                    if (existing && existing.length > 0) {
+                        await db.collection('smart_check').doc(existing[0]._id).update({ data });
+                    } else {
+                        await db.collection('smart_check').add({ key: 'main_data', data });
+                    }
+                    console.log('✅ 自动同步成功');
+                } catch(e) {
+                    console.error('自动同步失败:', e);
+                }
             },
             
             getUsersByRole(role) { return this.users.filter(u => u.role === role); },
